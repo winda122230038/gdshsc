@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WebGIS Stasiun KRL Jabodetabek</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" />
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 20px 30px;
+            border-radius: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        h1 {
+            color: #667eea;
+            font-size: 2em;
+            margin-bottom: 5px;
+        }
+
+        .subtitle {
+            color: #764ba2;
+            font-size: 1em;
+        }
+
+        .map-container {
+            flex: 1;
+            background: white;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            position: relative;
+        }
+
+        #map {
+            width: 100%;
+            height: 100%;
+        }
+
+        .leaflet-popup-content-wrapper {
+            background: linear-gradient(135deg, #ffeaa7 0%, #fdcb6e 100%);
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .leaflet-popup-content {
+            margin: 15px;
+            font-size: 14px;
+            color: #2d3436;
+        }
+
+        .popup-title {
+            font-size: 18px;
+            font-weight: bold;
+            color: #6c5ce7;
+            margin-bottom: 10px;
+            border-bottom: 2px solid #a29bfe;
+            padding-bottom: 5px;
+        }
+
+        .popup-info {
+            margin: 5px 0;
+            line-height: 1.6;
+        }
+
+        .popup-label {
+            font-weight: bold;
+            color: #fd79a8;
+        }
+
+        .legend {
+            position: absolute;
+            bottom: 30px;
+            right: 30px;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 15px;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            z-index: 1000;
+        }
+
+        .legend-title {
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 16px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            margin: 8px 0;
+        }
+
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            margin-right: 10px;
+            border: 2px solid #2d3436;
+        }
+
+        .color-merah { background: #ff7675; }
+        .color-biru { background: #74b9ff; }
+        .color-kuning { background: #ffeaa7; }
+        .color-hijau { background: #55efc4; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🚆 WebGIS Stasiun KRL Jabodetabek</h1>
+            <p class="subtitle">Peta Interaktif Stasiun Kereta Rel Listrik Jakarta & Sekitarnya</p>
+        </div>
+        
+        <div class="map-container">
+            <div id="map"></div>
+            <div class="legend">
+                <div class="legend-title">Jalur KRL</div>
+                <div class="legend-item">
+                    <div class="legend-color color-merah"></div>
+                    <span>Jalur Merah</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color color-biru"></div>
+                    <span>Jalur Biru</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color color-kuning"></div>
+                    <span>Jalur Kuning</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color color-hijau"></div>
+                    <span>Jalur Hijau</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+    <script>
+        // Inisialisasi peta dengan center di Jakarta
+        const map = L.map('map').setView([-6.2088, 106.8456], 11);
+
+        // Tambahkan tile layer dengan style pastel
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
+            subdomains: 'abcd',
+            maxZoom: 19
+        }).addTo(map);
+
+        // Data stasiun KRL
+        const stasiunData = [
+            // Jalur Merah (Bogor - Jakarta Kota)
+            { nama: "Jakarta Kota", lat: -6.1373, lng: 106.8135, jalur: "Merah", deskripsi: "Stasiun terminal utama di Jakarta Barat, titik akhir jalur merah dari Bogor", warna: "#ff7675" },
+            { nama: "Jayakarta", lat: -6.1431, lng: 106.8150, jalur: "Merah", deskripsi: "Stasiun yang melayani kawasan Glodok dan Kota Tua", warna: "#ff7675" },
+            { nama: "Mangga Besar", lat: -6.1498, lng: 106.8201, jalur: "Merah", deskripsi: "Stasiun dekat dengan pusat elektronik Glodok", warna: "#ff7675" },
+            { nama: "Sawah Besar", lat: -6.1616, lng: 106.8279, jalur: "Merah", deskripsi: "Stasiun yang melayani kawasan Sawah Besar dan Pasar Pagi", warna: "#ff7675" },
+            { nama: "Juanda", lat: -6.1658, lng: 106.8307, jalur: "Merah", deskripsi: "Stasiun dekat Gedung Kesenian dan Istiqlal", warna: "#ff7675" },
+            { nama: "Gambir", lat: -6.1758, lng: 106.8308, jalur: "Merah", deskripsi: "Stasiun besar dekat Monas, melayani kereta jarak jauh", warna: "#ff7675" },
+            { nama: "Gondangdia", lat: -6.1866, lng: 106.8350, jalur: "Merah", deskripsi: "Stasiun yang melayani kawasan Menteng", warna: "#ff7675" },
+            { nama: "Cikini", lat: -6.1993, lng: 106.8436, jalur: "Merah", deskripsi: "Stasiun dekat RS Cikini dan TIM", warna: "#ff7675" },
+            { nama: "Manggarai", lat: -6.2116, lng: 106.8502, jalur: "Merah", deskripsi: "Stasiun penghubung utama jalur KRL di Jakarta Selatan", warna: "#ff7675" },
+            { nama: "Tebet", lat: -6.2269, lng: 106.8561, jalur: "Merah", deskripsi: "Stasiun yang melayani kawasan Tebet", warna: "#ff7675" },
+            { nama: "Cawang", lat: -6.2422, lng: 106.8590, jalur: "Merah", deskripsi: "Stasiun dekat Terminal Kampung Rambutan", warna: "#ff7675" },
+            { nama: "Duren Kalibata", lat: -6.2591, lng: 106.8585, jalur: "Merah", deskripsi: "Stasiun yang melayani kawasan Kalibata dan Pancoran", warna: "#ff7675" },
+            { nama: "Pasar Minggu Baru", lat: -6.2829, lng: 106.8450, jalur: "Merah", deskripsi: "Stasiun baru di kawasan Pasar Minggu", warna: "#ff7675" },
+            { nama: "Pasar Minggu", lat: -6.2854, lng: 106.8453, jalur: "Merah", deskripsi: "Stasiun utama di kawasan Pasar Minggu", warna: "#ff7675" },
+            { nama: "Tanjung Barat", lat: -6.3072, lng: 106.8355, jalur: "Merah", deskripsi: "Stasiun yang melayani kawasan perbatasan Jakarta-Depok", warna: "#ff7675" },
+            { nama: "Lenteng Agung", lat: -6.3354, lng: 106.8311, jalur: "Merah", deskripsi: "Stasiun di Depok bagian utara", warna: "#ff7675" },
+            { nama: "Universitas Pancasila", lat: -6.3386, lng: 106.8316, jalur: "Merah", deskripsi: "Stasiun baru dekat kampus Universitas Pancasila", warna: "#ff7675" },
+            { nama: "Universitas Indonesia", lat: -6.3619, lng: 106.8313, jalur: "Merah", deskripsi: "Stasiun yang melayani kampus UI Depok", warna: "#ff7675" },
+            { nama: "Depok", lat: -6.3911, lng: 106.8317, jalur: "Merah", deskripsi: "Stasiun utama di pusat kota Depok", warna: "#ff7675" },
+            { nama: "Depok Baru", lat: -6.4043, lng: 106.8330, jalur: "Merah", deskripsi: "Stasiun baru di Depok", warna: "#ff7675" },
+            { nama: "Bogor", lat: -6.5952, lng: 106.7894, jalur: "Merah", deskripsi: "Stasiun terminal di Kota Bogor, dekat Kebun Raya", warna: "#ff7675" },
+
+            // Jalur Biru (Bekasi - Jakarta Kota)
+            { nama: "Bekasi", lat: -6.2371, lng: 107.0016, jalur: "Biru", deskripsi: "Stasiun terminal di Kota Bekasi", warna: "#74b9ff" },
+            { nama: "Kranji", lat: -6.2401, lng: 106.9679, jalur: "Biru", deskripsi: "Stasiun yang melayani kawasan Bekasi Barat", warna: "#74b9ff" },
+            { nama: "Cakung", lat: -6.2104, lng: 106.9374, jalur: "Biru", deskripsi: "Stasiun yang melayani kawasan industri Cakung", warna: "#74b9ff" },
+            { nama: "Klender", lat: -6.2115, lng: 106.9246, jalur: "Biru", deskripsi: "Stasiun dekat kawasan perumahan Klender", warna: "#74b9ff" },
+            { nama: "Buaran", lat: -6.2072, lng: 106.9121, jalur: "Biru", deskripsi: "Stasiun yang melayani kawasan Duren Sawit", warna: "#74b9ff" },
+            { nama: "Klender Baru", lat: -6.2081, lng: 106.9015, jalur: "Biru", deskripsi: "Stasiun baru di kawasan Klender", warna: "#74b9ff" },
+            { nama: "Jatinegara", lat: -6.2159, lng: 106.8699, jalur: "Biru", deskripsi: "Stasiun besar, penghubung ke berbagai jalur", warna: "#74b9ff" },
+
+            // Jalur Kuning (Tangerang - Duri)
+            { nama: "Tangerang", lat: -6.1782, lng: 106.6284, jalur: "Kuning", deskripsi: "Stasiun terminal di Kota Tangerang", warna: "#ffeaa7" },
+            { nama: "Tanah Tinggi", lat: -6.1778, lng: 106.6616, jalur: "Kuning", deskripsi: "Stasiun yang melayani kawasan Tanah Tinggi", warna: "#ffeaa7" },
+            { nama: "Batu Ceper", lat: -6.1472, lng: 106.6867, jalur: "Kuning", deskripsi: "Stasiun dekat kawasan industri Batu Ceper", warna: "#ffeaa7" },
+            { nama: "Kalideres", lat: -6.1450, lng: 106.7099, jalur: "Kuning", deskripsi: "Stasiun di Jakarta Barat bagian barat", warna: "#ffeaa7" },
+            { nama: "Rawa Buaya", lat: -6.1442, lng: 106.7343, jalur: "Kuning", deskripsi: "Stasiun yang melayani kawasan Cengkareng", warna: "#ffeaa7" },
+            { nama: "Bojong Indah", lat: -6.1382, lng: 106.7618, jalur: "Kuning", deskripsi: "Stasiun dekat kawasan perumahan Cengkareng", warna: "#ffeaa7" },
+            { nama: "Grogol", lat: -6.1672, lng: 106.7887, jalur: "Kuning", deskripsi: "Stasiun besar di Jakarta Barat", warna: "#ffeaa7" },
+            { nama: "Pesing", lat: -6.1570, lng: 106.7997, jalur: "Kuning", deskripsi: "Stasiun yang melayani kawasan Kebon Jeruk", warna: "#ffeaa7" },
+            { nama: "Taman Kota", lat: -6.1518, lng: 106.8094, jalur: "Kuning", deskripsi: "Stasiun dekat pusat kota Jakarta Barat", warna: "#ffeaa7" },
+            { nama: "Duri", lat: -6.1457, lng: 106.8181, jalur: "Kuning", deskripsi: "Stasiun penghubung jalur kuning", warna: "#ffeaa7" },
+
+            // Jalur Hijau (Rangkasbitung - Tanah Abang)
+            { nama: "Tanah Abang", lat: -6.1858, lng: 106.8123, jalur: "Hijau", deskripsi: "Stasiun tersibuk di Indonesia, pusat perbelanjaan tekstil", warna: "#55efc4" },
+            { nama: "Palmerah", lat: -6.2076, lng: 106.7965, jalur: "Hijau", deskripsi: "Stasiun yang melayani kawasan Palmerah", warna: "#55efc4" },
+            { nama: "Kebayoran", lat: -6.2382, lng: 106.7833, jalur: "Hijau", deskripsi: "Stasiun di Jakarta Selatan", warna: "#55efc4" },
+            { nama: "Pondok Ranji", lat: -6.2743, lng: 106.7424, jalur: "Hijau", deskripsi: "Stasiun yang melayani kawasan Ciputat", warna: "#55efc4" },
+            { nama: "Serpong", lat: -6.3177, lng: 106.6629, jalur: "Hijau", deskripsi: "Stasiun utama di BSD City, Tangerang Selatan", warna: "#55efc4" },
+        ];
+
+        // Custom icon berdasarkan jalur
+        function getStationIcon(color) {
+            return L.divIcon({
+                className: 'custom-icon',
+                html: `<div style="background-color: ${color}; width: 24px; height: 24px; border-radius: 50%; border: 3px solid white; box-shadow: 0 2px 8px rgba(0,0,0,0.3);"></div>`,
+                iconSize: [24, 24],
+                iconAnchor: [12, 12]
+            });
+        }
+
+        // Tambahkan marker untuk setiap stasiun
+        stasiunData.forEach(stasiun => {
+            const marker = L.marker([stasiun.lat, stasiun.lng], {
+                icon: getStationIcon(stasiun.warna)
+            }).addTo(map);
+
+            const popupContent = `
+                <div class="popup-title">🚉 ${stasiun.nama}</div>
+                <div class="popup-info">
+                    <span class="popup-label">Jalur:</span> ${stasiun.jalur}
+                </div>
+                <div class="popup-info">
+                    <span class="popup-label">Deskripsi:</span><br>
+                    ${stasiun.deskripsi}
+                </div>
+                <div class="popup-info">
+                    <span class="popup-label">Koordinat:</span><br>
+                    Lat: ${stasiun.lat.toFixed(4)}, Lng: ${stasiun.lng.toFixed(4)}
+                </div>
+            `;
+
+            marker.bindPopup(popupContent, {
+                maxWidth: 300,
+                className: 'custom-popup'
+            });
+
+            // Tooltip saat hover
+            marker.bindTooltip(stasiun.nama, {
+                permanent: false,
+                direction: 'top',
+                offset: [0, -10]
+            });
+        });
+
+        // Fungsi untuk zoom ke stasiun tertentu
+        function zoomToStation(lat, lng) {
+            map.setView([lat, lng], 15);
+        }
+
+        console.log(`Berhasil memuat ${stasiunData.length} stasiun KRL`);
+    </script>
+</body>
+</html>
